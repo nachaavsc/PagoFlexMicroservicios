@@ -32,13 +32,13 @@ public class CompromisoService {
                 .orElseThrow(() -> new RuntimeException("Compromiso no encontrado con id " + id));
     }
 
-    public Compromiso crearCompromiso(Compromiso compromiso) {
+    public Compromiso crearCompromiso(Compromiso compromiso, Long solicitanteId) {
         if (compromiso.getUsuarioId() == null) {
             throw new IllegalArgumentException("El usuarioId es obligatorio");
         }
 
         try {
-            Map<String, Object> usuario = usuarioFeignClient.obtenerUsuarioPorId(compromiso.getUsuarioId());
+            Map<String, Object> usuario = usuarioFeignClient.obtenerUsuarioPorId(compromiso.getUsuarioId(), solicitanteId);
             if (usuario == null || usuario.isEmpty()) {
                 throw new IllegalArgumentException("El usuario no existe");
             }

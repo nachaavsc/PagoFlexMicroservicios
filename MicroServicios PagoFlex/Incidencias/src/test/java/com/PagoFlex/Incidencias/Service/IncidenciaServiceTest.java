@@ -75,10 +75,10 @@ class IncidenciaServiceTest {
     void crearIncidencia_asignaEstadoYFechaPorDefecto() {
         incidencia.setEstado(" ");
         incidencia.setFechaCreacion(null);
-        when(usuarioFeignClient.obtenerUsuarioPorId(10L)).thenReturn(Map.of("id", 10L));
+        when(usuarioFeignClient.obtenerUsuarioPorId(10L, 10L)).thenReturn(Map.of("id", 10L));
         when(repository.save(any(Incidencia.class))).thenAnswer(i -> i.getArgument(0));
 
-        Incidencia creada = service.crearIncidencia(incidencia);
+        Incidencia creada = service.crearIncidencia(incidencia, 10L);
 
         assertEquals("ABIERTA", creada.getEstado());
         assertNotNull(creada.getFechaCreacion());
@@ -87,10 +87,10 @@ class IncidenciaServiceTest {
     @Test
     void crearIncidencia_estadoNulo_asignaAbierta() {
         incidencia.setEstado(null);
-        when(usuarioFeignClient.obtenerUsuarioPorId(10L)).thenReturn(Map.of("id", 10L));
+        when(usuarioFeignClient.obtenerUsuarioPorId(10L, 10L)).thenReturn(Map.of("id", 10L));
         when(repository.save(any(Incidencia.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertEquals("ABIERTA", service.crearIncidencia(incidencia).getEstado());
+        assertEquals("ABIERTA", service.crearIncidencia(incidencia, 10L).getEstado());
     }
 
     @Test
@@ -98,10 +98,10 @@ class IncidenciaServiceTest {
         LocalDateTime fecha = LocalDateTime.of(2026, 1, 15, 10, 30);
         incidencia.setEstado("EN_REVISION");
         incidencia.setFechaCreacion(fecha);
-        when(usuarioFeignClient.obtenerUsuarioPorId(10L)).thenReturn(Map.of("id", 10L));
+        when(usuarioFeignClient.obtenerUsuarioPorId(10L, 10L)).thenReturn(Map.of("id", 10L));
         when(repository.save(any(Incidencia.class))).thenAnswer(i -> i.getArgument(0));
 
-        Incidencia creada = service.crearIncidencia(incidencia);
+        Incidencia creada = service.crearIncidencia(incidencia, 10L);
 
         assertEquals("EN_REVISION", creada.getEstado());
         assertEquals(fecha, creada.getFechaCreacion());
@@ -111,33 +111,33 @@ class IncidenciaServiceTest {
     void crearIncidencia_sinUsuarioId_lanzaExcepcion() {
         incidencia.setUsuarioId(null);
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearIncidencia(incidencia));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearIncidencia(incidencia, 10L));
         assertEquals("El usuarioId es obligatorio", ex.getMessage());
         verifyNoInteractions(usuarioFeignClient);
     }
 
     @Test
     void crearIncidencia_usuarioVacio_lanzaExcepcion() {
-        when(usuarioFeignClient.obtenerUsuarioPorId(10L)).thenReturn(Map.of());
+        when(usuarioFeignClient.obtenerUsuarioPorId(10L, 10L)).thenReturn(Map.of());
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearIncidencia(incidencia));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearIncidencia(incidencia, 10L));
         assertEquals("El usuario no existe", ex.getMessage());
         verify(repository, never()).save(any());
     }
 
     @Test
     void crearIncidencia_usuarioNulo_lanzaExcepcion() {
-        when(usuarioFeignClient.obtenerUsuarioPorId(10L)).thenReturn(null);
+        when(usuarioFeignClient.obtenerUsuarioPorId(10L, 10L)).thenReturn(null);
 
-        assertThrows(IllegalArgumentException.class, () -> service.crearIncidencia(incidencia));
+        assertThrows(IllegalArgumentException.class, () -> service.crearIncidencia(incidencia, 10L));
         verify(repository, never()).save(any());
     }
 
     @Test
     void crearIncidencia_falloFeign_lanzaExcepcion() {
-        when(usuarioFeignClient.obtenerUsuarioPorId(10L)).thenThrow(new RuntimeException("404"));
+        when(usuarioFeignClient.obtenerUsuarioPorId(10L, 10L)).thenThrow(new RuntimeException("404"));
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearIncidencia(incidencia));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearIncidencia(incidencia, 10L));
         assertEquals("No se pudo validar el usuario en ms-usuarios", ex.getMessage());
     }
 

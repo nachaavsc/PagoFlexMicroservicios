@@ -121,6 +121,15 @@ class UsuarioServiceTest {
     }
 
     @Test
+    void crearUsuario_conRolEjecutivo_creaCliente() {
+        usuario.setRol("EJECUTIVO");
+        when(repository.existsByCorreo("ana@pagoflex.cl")).thenReturn(false);
+        when(repository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
+
+        assertEquals("CLIENTE", service.crearUsuario(usuario).getRol());
+    }
+
+    @Test
     void crearUsuario_sinCorreo_lanzaExcepcion() {
         usuario.setCorreo(null);
 
@@ -152,16 +161,40 @@ class UsuarioServiceTest {
         cambios.setNombre("Ana María");
         cambios.setTelefono("987654321");
         cambios.setRutaFoto("/img/ana.jpg");
-        cambios.setRol("ADMIN");
+        cambios.setRol("AGENTE");
         when(repository.findById(1L)).thenReturn(Optional.of(usuario));
         when(repository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
 
-        Usuario actualizado = service.actualizarUsuario(1L, cambios);
+        Usuario actualizado = service.actualizarUsuario(1L, cambios, true);
 
         assertEquals("Ana María", actualizado.getNombre());
         assertEquals("987654321", actualizado.getTelefono());
         assertEquals("/img/ana.jpg", actualizado.getRutaFoto());
-        assertEquals("ADMIN", actualizado.getRol());
+        assertEquals("AGENTE", actualizado.getRol());
+    }
+
+    @Test
+    void actualizarUsuario_sinPermisoDeRol_conservaRolAunqueVengaEjecutivo() {
+        Usuario cambios = new Usuario();
+        cambios.setNombre("Ana María");
+        cambios.setRol("EJECUTIVO");
+        when(repository.findById(1L)).thenReturn(Optional.of(usuario));
+        when(repository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
+
+        Usuario actualizado = service.actualizarUsuario(1L, cambios, false);
+
+        assertEquals("Ana María", actualizado.getNombre());
+        assertEquals("CLIENTE", actualizado.getRol());
+    }
+
+    @Test
+    void actualizarUsuario_rolInexistente_conservaRol() {
+        Usuario cambios = new Usuario();
+        cambios.setRol("ADMIN");
+        when(repository.findById(1L)).thenReturn(Optional.of(usuario));
+        when(repository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
+
+        assertEquals("CLIENTE", service.actualizarUsuario(1L, cambios, true).getRol());
     }
 
     @Test
@@ -172,7 +205,7 @@ class UsuarioServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(usuario));
         when(repository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
 
-        Usuario actualizado = service.actualizarUsuario(1L, cambios);
+        Usuario actualizado = service.actualizarUsuario(1L, cambios, true);
 
         assertEquals("Ana", actualizado.getNombre());
         assertEquals("912345678", actualizado.getTelefono());
@@ -187,14 +220,16 @@ class UsuarioServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(usuario));
         when(repository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertEquals("CLIENTE", service.actualizarUsuario(1L, cambios).getRol());
+        // La app no envía rol al editar el perfil: antes eso lo dejaba en CLIENTE
+        usuario.setRol("AGENTE");
+        assertEquals("AGENTE", service.actualizarUsuario(1L, cambios, true).getRol());
     }
 
     @Test
     void actualizarUsuario_noExiste_lanzaExcepcion() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(RuntimeException.class, () -> service.actualizarUsuario(99L, new Usuario()));
+        assertThrows(RuntimeException.class, () -> service.actualizarUsuario(99L, new Usuario(), true));
         verify(repository, never()).save(any());
     }
 

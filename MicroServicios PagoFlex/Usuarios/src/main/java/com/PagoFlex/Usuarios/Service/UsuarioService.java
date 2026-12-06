@@ -37,13 +37,12 @@ public class UsuarioService {
         if (usuario.getNombre() == null || usuario.getNombre().isBlank()) {
             usuario.setNombre("Usuario PagoFlex");
         }
-        if (usuario.getRol() == null || usuario.getRol().isBlank()) {
-            usuario.setRol("CLIENTE");
-        }
+        // Quien se registra siempre es cliente; agentes y ejecutivos los asigna un ejecutivo
+        usuario.setRol(PermisoService.CLIENTE);
         return repository.save(usuario);
     }
 
-    public Usuario actualizarUsuario(Long id, Usuario datos) {
+    public Usuario actualizarUsuario(Long id, Usuario datos, boolean puedeCambiarRol) {
         Usuario existente = obtenerPorId(id);
         if (datos.getNombre() != null && !datos.getNombre().isBlank()) {
             existente.setNombre(datos.getNombre());
@@ -54,7 +53,8 @@ public class UsuarioService {
         if (datos.getRutaFoto() != null) {
             existente.setRutaFoto(datos.getRutaFoto());
         }
-        if (datos.getRol() != null && !datos.getRol().isBlank()) {
+        // Si no viene rol (como desde la app) o quien edita no es ejecutivo, se conserva el actual
+        if (puedeCambiarRol && datos.getRol() != null && PermisoService.ROLES.contains(datos.getRol())) {
             existente.setRol(datos.getRol());
         }
         return repository.save(existente);

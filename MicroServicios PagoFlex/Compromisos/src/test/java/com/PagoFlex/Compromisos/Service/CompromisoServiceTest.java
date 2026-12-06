@@ -82,10 +82,10 @@ class CompromisoServiceTest {
 
     @Test
     void crearCompromiso_exitoso() {
-        when(usuarioFeignClient.obtenerUsuarioPorId(10L)).thenReturn(Map.of("id", 10L));
+        when(usuarioFeignClient.obtenerUsuarioPorId(10L, 2L)).thenReturn(Map.of("id", 10L));
         when(compromisoRepository.save(any(Compromiso.class))).thenAnswer(i -> i.getArgument(0));
 
-        Compromiso creado = service.crearCompromiso(compromiso);
+        Compromiso creado = service.crearCompromiso(compromiso, 2L);
 
         assertEquals("PENDIENTE", creado.getEstado());
         assertEquals(0.0, creado.getMontoPagado());
@@ -96,33 +96,33 @@ class CompromisoServiceTest {
     void crearCompromiso_sinUsuarioId_lanzaExcepcion() {
         compromiso.setUsuarioId(null);
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearCompromiso(compromiso));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearCompromiso(compromiso, 2L));
         assertEquals("El usuarioId es obligatorio", ex.getMessage());
         verifyNoInteractions(usuarioFeignClient);
     }
 
     @Test
     void crearCompromiso_usuarioVacio_lanzaExcepcion() {
-        when(usuarioFeignClient.obtenerUsuarioPorId(10L)).thenReturn(Map.of());
+        when(usuarioFeignClient.obtenerUsuarioPorId(10L, 2L)).thenReturn(Map.of());
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearCompromiso(compromiso));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearCompromiso(compromiso, 2L));
         assertEquals("El usuario no existe", ex.getMessage());
         verify(compromisoRepository, never()).save(any());
     }
 
     @Test
     void crearCompromiso_usuarioNulo_lanzaExcepcion() {
-        when(usuarioFeignClient.obtenerUsuarioPorId(10L)).thenReturn(null);
+        when(usuarioFeignClient.obtenerUsuarioPorId(10L, 2L)).thenReturn(null);
 
-        assertThrows(IllegalArgumentException.class, () -> service.crearCompromiso(compromiso));
+        assertThrows(IllegalArgumentException.class, () -> service.crearCompromiso(compromiso, 2L));
         verify(compromisoRepository, never()).save(any());
     }
 
     @Test
     void crearCompromiso_falloFeign_lanzaExcepcion() {
-        when(usuarioFeignClient.obtenerUsuarioPorId(10L)).thenThrow(new RuntimeException("404"));
+        when(usuarioFeignClient.obtenerUsuarioPorId(10L, 2L)).thenThrow(new RuntimeException("404"));
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearCompromiso(compromiso));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> service.crearCompromiso(compromiso, 2L));
         assertEquals("No se pudo validar el usuario en ms-usuarios", ex.getMessage());
     }
 
