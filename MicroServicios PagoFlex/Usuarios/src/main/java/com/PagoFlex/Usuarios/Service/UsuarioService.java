@@ -36,7 +36,6 @@ public class UsuarioService {
         return guardado != null && !normalizado.isEmpty() && normalizado.equals(normalizarTelefono(guardado));
     }
 
-    // "+56 9 1234 5678", "56912345678" y "912345678" se consideran el mismo número
     static String normalizarTelefono(String telefono) {
         String digitos = telefono.replaceAll("\\D", "");
         return digitos.length() == 11 && digitos.startsWith("56") ? digitos.substring(2) : digitos;
@@ -52,7 +51,6 @@ public class UsuarioService {
         if (usuario.getNombre() == null || usuario.getNombre().isBlank()) {
             usuario.setNombre("Usuario PagoFlex");
         }
-        // Quien se registra siempre es cliente; agentes y ejecutivos los asigna un ejecutivo
         usuario.setRol(PermisoService.CLIENTE);
         return repository.save(usuario);
     }
@@ -68,7 +66,6 @@ public class UsuarioService {
         if (datos.getRutaFoto() != null) {
             existente.setRutaFoto(datos.getRutaFoto());
         }
-        // Si no viene rol (como desde la app) o quien edita no es ejecutivo, se conserva el actual
         if (puedeCambiarRol && datos.getRol() != null && PermisoService.ROLES.contains(datos.getRol())) {
             existente.setRol(datos.getRol());
         }

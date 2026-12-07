@@ -28,7 +28,6 @@ class AuthControllerTest {
     @InjectMocks
     private AuthController controller;
 
-    // Se cambió JsonMapper por ObjectMapper de com.fasterxml
     private final ObjectMapper mapper = new ObjectMapper();
 
     private Autenticacion credencial;

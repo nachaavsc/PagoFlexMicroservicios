@@ -50,7 +50,6 @@ public class AutenticacionService {
 
     public Autenticacion cambiarClave(String correo, String claveActualHash, String nuevaClaveHash) {
         exigirDatos(correo, claveActualHash, nuevaClaveHash);
-        // Mismo error si el correo no existe o la clave no coincide, para no revelar qué correos hay
         Autenticacion cred = repository.findByCorreo(correo)
                 .filter(c -> c.getClaveHash().equals(claveActualHash))
                 .orElseThrow(ClaveIncorrectaException::new);

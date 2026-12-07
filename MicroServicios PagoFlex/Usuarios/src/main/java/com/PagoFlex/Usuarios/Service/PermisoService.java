@@ -7,10 +7,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Set;
 
-/**
- * Revisa los permisos según el rol guardado en la base, nunca según lo que envía la app.
- * El usuario que hace la solicitud llega en el header X-Usuario-Id.
- */
 @Service
 @RequiredArgsConstructor
 public class PermisoService {
