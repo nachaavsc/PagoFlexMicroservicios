@@ -9,14 +9,12 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class DatosIniciales {
 
-    // Versiones anteriores tenían un único rol GESTOR; ahora ese usuario pasa a ser el agente
     private static final String CORREO_GESTOR_ANTIGUO = "gestor@pagoflex.cl";
 
     @Bean
     CommandLineRunner cargarUsuarios(UsuarioRepository repository) {
         return args -> {
             migrarGestorAntiguo(repository);
-            // En una base vacía este orden deja los ids 1, 2 y 3 que usa ms-autenticacion
             guardarSiFalta(repository, "Camila Rojas", "cliente@pagoflex.cl", "+56912345678", "CLIENTE");
             guardarSiFalta(repository, "Matías Fuentes", "agente@pagoflex.cl", "+56987654321", "AGENTE");
             guardarSiFalta(repository, "Valentina Soto", "ejecutivo@pagoflex.cl", "+56955554444", "EJECUTIVO");

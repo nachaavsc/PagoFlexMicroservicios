@@ -22,10 +22,6 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
-/**
- * Usa el PermisoService real con ms-usuarios simulado, para probar la matriz de permisos completa.
- * Usuarios: 10 cliente dueño, 11 otro cliente, 2 agente, 3 ejecutivo.
- */
 @ExtendWith(MockitoExtension.class)
 class CompromisoControllerTest {
 

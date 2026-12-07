@@ -8,7 +8,6 @@ import java.util.Map;
 
 @FeignClient(name = "ms-usuarios")
 public interface UsuarioFeignClient {
-    // ms-usuarios exige saber quién consulta, así que se reenvía el mismo header que mandó la app
     @GetMapping("/api/usuarios/{id}")
     Map<String, Object> obtenerUsuarioPorId(@PathVariable("id") Long id,
                                             @RequestHeader("X-Usuario-Id") Long solicitanteId);

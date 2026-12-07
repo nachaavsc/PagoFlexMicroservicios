@@ -54,7 +54,6 @@ public class UsuarioController {
     public ResponseEntity<?> obtenerPorCorreo(@PathVariable String correo,
                                               @RequestHeader(value = HEADER_USUARIO, required = false) Long solicitanteId) {
         try {
-            // Se revisa el rol antes de buscar, para no revelar qué correos existen
             permisoService.rolDe(solicitanteId);
             Usuario usuario = usuarioService.obtenerPorCorreo(correo);
             permisoService.exigirPropioOPersonal(solicitanteId, usuario.getId());
@@ -69,7 +68,6 @@ public class UsuarioController {
     @PostMapping("/verificar-telefono")
     @Operation(summary = "Verificar que el teléfono corresponde al correo (para recuperar la clave)")
     public ResponseEntity<Map<String, Boolean>> verificarTelefono(@RequestBody Map<String, String> body) {
-        // Solo responde si coincide; nunca devuelve el teléfono guardado
         return ResponseEntity.ok(Map.of("coincide",
                 usuarioService.telefonoCoincide(body.get("correo"), body.get("telefono"))));
     }

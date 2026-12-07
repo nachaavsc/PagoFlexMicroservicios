@@ -21,7 +21,6 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class DatosInicialesTest {
 
-    // SHA-256 en hex, el mismo valor que envia la app con Hash.sha256
     private static final String HASH_CLIENTE = "8365e65c6f5fc356b83cde53f7c7265860750518859e950ede5f94f9ef7827a6";
     private static final String HASH_AGENTE = "5be7ee2d0744a22b7094edb0049fd28de2855b1e33da635aa09d49deca56b1f2";
     private static final String HASH_EJECUTIVO = "34d2eac69c2d85bfdd6fc142417075fe63baf811c17940710f629bfaaaaffaea";

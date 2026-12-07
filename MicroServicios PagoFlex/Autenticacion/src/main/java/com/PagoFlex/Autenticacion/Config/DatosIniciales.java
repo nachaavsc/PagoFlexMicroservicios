@@ -14,16 +14,13 @@ import java.util.HexFormat;
 @Configuration
 public class DatosIniciales {
 
-    // Versiones anteriores guardaban esta clave sin cifrar
     private static final String CLAVE_TEXTO_PLANO_ANTIGUA = "123456";
-    // Versiones anteriores tenían un único rol GESTOR; ahora ese usuario pasa a ser el agente
     private static final String CORREO_GESTOR_ANTIGUO = "gestor@pagoflex.cl";
 
     @Bean
     CommandLineRunner cargarCredenciales(AutenticacionRepository repository) {
         return args -> {
             migrarGestorAntiguo(repository);
-            // Los usuarioId coinciden con el orden en que ms-usuarios crea los perfiles
             guardarSiFalta(repository, 1L, "cliente@pagoflex.cl", "Cliente#2026", "CLIENTE");
             guardarSiFalta(repository, 2L, "agente@pagoflex.cl", "Agente#2026", "AGENTE");
             guardarSiFalta(repository, 3L, "ejecutivo@pagoflex.cl", "Ejecutivo#2026", "EJECUTIVO");
@@ -64,7 +61,6 @@ public class DatosIniciales {
         return cred;
     }
 
-    // Mismo formato que Hash.sha256 de la app: hex en minusculas
     static String sha256(String texto) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")

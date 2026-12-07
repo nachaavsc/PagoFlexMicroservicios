@@ -7,10 +7,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
-/**
- * Revisa los permisos con el rol que tiene el usuario en ms-usuarios, nunca con lo que envía la app.
- * El usuario que hace la solicitud llega en el header X-Usuario-Id.
- */
 @Service
 @RequiredArgsConstructor
 public class PermisoService {
@@ -35,7 +31,6 @@ public class PermisoService {
         } catch (AccesoDenegadoException e) {
             throw e;
         } catch (Exception e) {
-            // Usuario inexistente o ms-usuarios sin responder: no se puede confirmar el permiso
             throw new AccesoDenegadoException();
         }
     }

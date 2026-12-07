@@ -242,7 +242,6 @@ class UsuarioServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(usuario));
         when(repository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
 
-        // La app no envía rol al editar el perfil: antes eso lo dejaba en CLIENTE
         usuario.setRol("AGENTE");
         assertEquals("AGENTE", service.actualizarUsuario(1L, cambios, true).getRol());
     }
