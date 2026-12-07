@@ -27,7 +27,7 @@ class GlobalExceptionHandlerTest {
     void setUp() throws NoSuchMethodException {
         handler = new GlobalExceptionHandler();
         bindingResult = new BeanPropertyBindingResult(new Compromiso(), "compromiso");
-        parametro = new MethodParameter(CompromisoController.class.getMethod("crear", Compromiso.class), 0);
+        parametro = new MethodParameter(CompromisoController.class.getMethod("crear", Compromiso.class, Long.class), 0);
     }
 
     @Test
@@ -70,5 +70,13 @@ class GlobalExceptionHandlerTest {
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, respuesta.getStatusCode());
         assertEquals(Map.of("error", "Error interno del servidor"), respuesta.getBody());
+    }
+
+    @Test
+    void accesoDenegado_retornaForbiddenConMensaje() {
+        var respuesta = handler.manejarAccesoDenegado(new AccesoDenegadoException());
+
+        assertEquals(org.springframework.http.HttpStatus.FORBIDDEN, respuesta.getStatusCode());
+        assertEquals(java.util.Map.of("error", "Acceso denegado"), respuesta.getBody());
     }
 }

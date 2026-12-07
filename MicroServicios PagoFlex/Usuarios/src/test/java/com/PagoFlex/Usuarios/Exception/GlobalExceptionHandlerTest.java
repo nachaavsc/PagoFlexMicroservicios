@@ -71,4 +71,12 @@ class GlobalExceptionHandlerTest {
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, respuesta.getStatusCode());
         assertEquals(Map.of("error", "Error interno del servidor"), respuesta.getBody());
     }
+
+    @Test
+    void accesoDenegado_retornaForbiddenConMensaje() {
+        var respuesta = handler.manejarAccesoDenegado(new AccesoDenegadoException());
+
+        assertEquals(org.springframework.http.HttpStatus.FORBIDDEN, respuesta.getStatusCode());
+        assertEquals(java.util.Map.of("error", "Acceso denegado"), respuesta.getBody());
+    }
 }

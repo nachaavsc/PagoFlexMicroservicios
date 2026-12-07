@@ -9,4 +9,8 @@ import java.util.Map;
 public interface UsuarioFeignClient {
     @PostMapping("/api/usuarios")
     Map<String, Object> crearPerfilUsuario(@RequestBody Map<String, Object> usuarioRequest);
+
+    // Responde {"coincide": true|false} sin exponer el teléfono guardado
+    @PostMapping("/api/usuarios/verificar-telefono")
+    Map<String, Object> verificarTelefono(@RequestBody Map<String, String> datos);
 }

@@ -30,12 +30,12 @@ public class IncidenciaService {
                 .orElseThrow(() -> new RuntimeException("Incidencia no encontrada"));
     }
 
-    public Incidencia crearIncidencia(Incidencia incidencia) {
+    public Incidencia crearIncidencia(Incidencia incidencia, Long solicitanteId) {
         if (incidencia.getUsuarioId() == null) {
             throw new IllegalArgumentException("El usuarioId es obligatorio");
         }
         try {
-            Map<String, Object> usuario = usuarioFeignClient.obtenerUsuarioPorId(incidencia.getUsuarioId());
+            Map<String, Object> usuario = usuarioFeignClient.obtenerUsuarioPorId(incidencia.getUsuarioId(), solicitanteId);
             if (usuario == null || usuario.isEmpty()) {
                 throw new IllegalArgumentException("El usuario no existe");
             }

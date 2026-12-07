@@ -1,6 +1,8 @@
 package com.PagoFlex.Autenticacion.Service;
 
 import com.PagoFlex.Autenticacion.Client.UsuarioFeignClient;
+import com.PagoFlex.Autenticacion.Exception.ClaveIncorrectaException;
+import com.PagoFlex.Autenticacion.Exception.DatosNoCoincidenException;
 import com.PagoFlex.Autenticacion.Model.Autenticacion;
 import com.PagoFlex.Autenticacion.Repository.AutenticacionRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -103,20 +105,76 @@ class AutenticacionServiceTest {
     }
 
     @Test
-    void cambiarClave_actualizaClave() {
+    void cambiarClave_conClaveActualCorrecta_actualizaClave() {
         when(repository.findByCorreo("ana@pagoflex.cl")).thenReturn(Optional.of(credencial));
         when(repository.save(any(Autenticacion.class))).thenAnswer(i -> i.getArgument(0));
 
-        assertEquals("5678", service.cambiarClave("ana@pagoflex.cl", "5678").getClaveHash());
+        assertEquals("5678", service.cambiarClave("ana@pagoflex.cl", "1234", "5678").getClaveHash());
         verify(repository).save(credencial);
     }
 
     @Test
-    void cambiarClave_noExiste_lanzaExcepcion() {
+    void cambiarClave_conClaveActualIncorrecta_noGuarda() {
+        when(repository.findByCorreo("ana@pagoflex.cl")).thenReturn(Optional.of(credencial));
+
+        ClaveIncorrectaException ex = assertThrows(ClaveIncorrectaException.class,
+                () -> service.cambiarClave("ana@pagoflex.cl", "mala", "5678"));
+        assertEquals("La clave actual no es correcta", ex.getMessage());
+        assertEquals("1234", credencial.getClaveHash());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void cambiarClave_correoInexistente_mismoErrorQueClaveIncorrecta() {
         when(repository.findByCorreo("no@pagoflex.cl")).thenReturn(Optional.empty());
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> service.cambiarClave("no@pagoflex.cl", "5678"));
-        assertEquals("Usuario no encontrado", ex.getMessage());
+        assertThrows(ClaveIncorrectaException.class, () -> service.cambiarClave("no@pagoflex.cl", "1234", "5678"));
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    void cambiarClave_sinClaveActual_lanzaIllegalArgument() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> service.cambiarClave("ana@pagoflex.cl", null, "5678"));
+        assertEquals("Faltan datos obligatorios", ex.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> service.cambiarClave("ana@pagoflex.cl", "1234", " "));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void recuperarClave_telefonoVerificadoEnMsUsuarios_actualizaClave() {
+        when(usuarioFeignClient.verificarTelefono(Map.of("correo", "ana@pagoflex.cl", "telefono", "912345678")))
+                .thenReturn(Map.of("coincide", true));
+        when(repository.findByCorreo("ana@pagoflex.cl")).thenReturn(Optional.of(credencial));
+        when(repository.save(any(Autenticacion.class))).thenAnswer(i -> i.getArgument(0));
+
+        assertEquals("5678", service.recuperarClave("ana@pagoflex.cl", "912345678", "5678").getClaveHash());
+        verify(repository).save(credencial);
+    }
+
+    @Test
+    void recuperarClave_telefonoQueNoCoincide_noGuarda() {
+        when(usuarioFeignClient.verificarTelefono(any())).thenReturn(Map.of("coincide", false));
+
+        DatosNoCoincidenException ex = assertThrows(DatosNoCoincidenException.class,
+                () -> service.recuperarClave("ana@pagoflex.cl", "900000000", "5678"));
+        assertEquals("El correo y el teléfono no coinciden", ex.getMessage());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void recuperarClave_respuestaVaciaOSinCredencial_noGuarda() {
+        when(usuarioFeignClient.verificarTelefono(any())).thenReturn(null, Map.of("coincide", true));
+        when(repository.findByCorreo("ana@pagoflex.cl")).thenReturn(Optional.empty());
+
+        assertThrows(DatosNoCoincidenException.class, () -> service.recuperarClave("ana@pagoflex.cl", "912345678", "5678"));
+        assertThrows(DatosNoCoincidenException.class, () -> service.recuperarClave("ana@pagoflex.cl", "912345678", "5678"));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void recuperarClave_sinTelefono_lanzaIllegalArgumentSinConsultar() {
+        assertThrows(IllegalArgumentException.class, () -> service.recuperarClave("ana@pagoflex.cl", "", "5678"));
+        verify(usuarioFeignClient, never()).verificarTelefono(any());
     }
 }
