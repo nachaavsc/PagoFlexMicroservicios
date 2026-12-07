@@ -1,5 +1,7 @@
 package com.PagoFlex.Autenticacion.Controller;
 
+import com.PagoFlex.Autenticacion.Exception.ClaveIncorrectaException;
+import com.PagoFlex.Autenticacion.Exception.DatosNoCoincidenException;
 import com.PagoFlex.Autenticacion.Model.Autenticacion;
 import com.PagoFlex.Autenticacion.Service.AutenticacionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -97,22 +99,68 @@ class AuthControllerTest {
     }
 
     @Test
-    void cambiarClave_existente_retornaOk() {
-        when(authService.cambiarClave("ana@pagoflex.cl", "5678")).thenReturn(credencial);
+    void cambiarClave_conClaveActualCorrecta_retornaOk() {
+        when(authService.cambiarClave("ana@pagoflex.cl", "1234", "5678")).thenReturn(credencial);
+
+        ResponseEntity<?> respuesta = controller.cambiarClave(
+                Map.of("correo", "ana@pagoflex.cl", "claveActual", "1234", "nuevaClave", "5678"));
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(credencial, respuesta.getBody());
+    }
+
+    @Test
+    void cambiarClave_conClaveActualIncorrecta_retornaUnauthorized() {
+        when(authService.cambiarClave("ana@pagoflex.cl", "mala", "5678")).thenThrow(new ClaveIncorrectaException());
+
+        ResponseEntity<?> respuesta = controller.cambiarClave(
+                Map.of("correo", "ana@pagoflex.cl", "claveActual", "mala", "nuevaClave", "5678"));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, respuesta.getStatusCode());
+        assertEquals(Map.of("error", "La clave actual no es correcta"), respuesta.getBody());
+    }
+
+    @Test
+    void cambiarClave_sinClaveActual_retornaBadRequest() {
+        when(authService.cambiarClave("ana@pagoflex.cl", null, "5678"))
+                .thenThrow(new IllegalArgumentException("Faltan datos obligatorios"));
 
         ResponseEntity<?> respuesta = controller.cambiarClave(Map.of("correo", "ana@pagoflex.cl", "nuevaClave", "5678"));
+
+        assertEquals(HttpStatus.BAD_REQUEST, respuesta.getStatusCode());
+        assertEquals(Map.of("error", "Faltan datos obligatorios"), respuesta.getBody());
+    }
+
+    @Test
+    void recuperarClave_conTelefonoCorrecto_retornaOk() {
+        when(authService.recuperarClave("ana@pagoflex.cl", "912345678", "5678")).thenReturn(credencial);
+
+        ResponseEntity<?> respuesta = controller.recuperarClave(
+                Map.of("correo", "ana@pagoflex.cl", "telefono", "912345678", "nuevaClave", "5678"));
 
         assertEquals(HttpStatus.OK, respuesta.getStatusCode());
     }
 
     @Test
-    void cambiarClave_noExiste_retornaNotFound() {
-        when(authService.cambiarClave("no@pagoflex.cl", "5678")).thenThrow(new RuntimeException("Usuario no encontrado"));
+    void recuperarClave_datosQueNoCoinciden_retornaBadRequest() {
+        when(authService.recuperarClave("ana@pagoflex.cl", "900000000", "5678")).thenThrow(new DatosNoCoincidenException());
 
-        ResponseEntity<?> respuesta = controller.cambiarClave(Map.of("correo", "no@pagoflex.cl", "nuevaClave", "5678"));
+        ResponseEntity<?> respuesta = controller.recuperarClave(
+                Map.of("correo", "ana@pagoflex.cl", "telefono", "900000000", "nuevaClave", "5678"));
 
-        assertEquals(HttpStatus.NOT_FOUND, respuesta.getStatusCode());
-        assertEquals(Map.of("error", "Usuario no encontrado"), respuesta.getBody());
+        assertEquals(HttpStatus.BAD_REQUEST, respuesta.getStatusCode());
+        assertEquals(Map.of("error", "El correo y el teléfono no coinciden"), respuesta.getBody());
+    }
+
+    @Test
+    void recuperarClave_msUsuariosCaido_retornaServiceUnavailable() {
+        when(authService.recuperarClave("ana@pagoflex.cl", "912345678", "5678")).thenThrow(new RuntimeException("Connection refused"));
+
+        ResponseEntity<?> respuesta = controller.recuperarClave(
+                Map.of("correo", "ana@pagoflex.cl", "telefono", "912345678", "nuevaClave", "5678"));
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, respuesta.getStatusCode());
+        assertEquals(Map.of("error", "No se pudo verificar los datos. Intenta más tarde."), respuesta.getBody());
     }
 
     @Test

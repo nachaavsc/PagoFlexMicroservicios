@@ -50,13 +50,28 @@ public class UsuarioController {
     }
 
     @GetMapping("/correo/{correo}")
-    @Operation(summary = "Buscar perfil de usuario por correo")
-    public ResponseEntity<?> obtenerPorCorreo(@PathVariable String correo) {
+    @Operation(summary = "Buscar perfil por correo (el mismo usuario, agente o ejecutivo)")
+    public ResponseEntity<?> obtenerPorCorreo(@PathVariable String correo,
+                                              @RequestHeader(value = HEADER_USUARIO, required = false) Long solicitanteId) {
         try {
-            return ResponseEntity.ok(usuarioService.obtenerPorCorreo(correo));
+            // Se revisa el rol antes de buscar, para no revelar qué correos existen
+            permisoService.rolDe(solicitanteId);
+            Usuario usuario = usuarioService.obtenerPorCorreo(correo);
+            permisoService.exigirPropioOPersonal(solicitanteId, usuario.getId());
+            return ResponseEntity.ok(usuario);
+        } catch (AccesoDenegadoException e) {
+            return prohibido();
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         }
+    }
+
+    @PostMapping("/verificar-telefono")
+    @Operation(summary = "Verificar que el teléfono corresponde al correo (para recuperar la clave)")
+    public ResponseEntity<Map<String, Boolean>> verificarTelefono(@RequestBody Map<String, String> body) {
+        // Solo responde si coincide; nunca devuelve el teléfono guardado
+        return ResponseEntity.ok(Map.of("coincide",
+                usuarioService.telefonoCoincide(body.get("correo"), body.get("telefono"))));
     }
 
     @PostMapping

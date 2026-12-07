@@ -101,20 +101,56 @@ class UsuarioControllerTest {
     }
 
     @Test
-    void obtenerPorCorreo_existente_retornaOk() {
+    void obtenerPorCorreo_propio_retornaOk() {
         when(service.obtenerPorCorreo("ana@pagoflex.cl")).thenReturn(usuario);
 
-        ResponseEntity<?> respuesta = controller.obtenerPorCorreo("ana@pagoflex.cl");
+        ResponseEntity<?> respuesta = controller.obtenerPorCorreo("ana@pagoflex.cl", 1L);
 
+        verify(permisoService).exigirPropioOPersonal(1L, 1L);
         assertEquals(HttpStatus.OK, respuesta.getStatusCode());
         assertEquals(usuario, respuesta.getBody());
+    }
+
+    @Test
+    void obtenerPorCorreo_sinHeader_retornaForbiddenSinBuscar() {
+        when(permisoService.rolDe(null)).thenThrow(new AccesoDenegadoException());
+
+        ResponseEntity<?> respuesta = controller.obtenerPorCorreo("ana@pagoflex.cl", null);
+
+        assertEquals(HttpStatus.FORBIDDEN, respuesta.getStatusCode());
+        assertEquals(ACCESO_DENEGADO, respuesta.getBody());
+        verify(service, never()).obtenerPorCorreo(any());
+    }
+
+    @Test
+    void obtenerPorCorreo_deOtroCliente_retornaForbidden() {
+        when(service.obtenerPorCorreo("ana@pagoflex.cl")).thenReturn(usuario);
+        doThrow(new AccesoDenegadoException()).when(permisoService).exigirPropioOPersonal(5L, 1L);
+
+        ResponseEntity<?> respuesta = controller.obtenerPorCorreo("ana@pagoflex.cl", 5L);
+
+        assertEquals(HttpStatus.FORBIDDEN, respuesta.getStatusCode());
+        assertEquals(ACCESO_DENEGADO, respuesta.getBody());
     }
 
     @Test
     void obtenerPorCorreo_noExiste_retornaNotFound() {
         when(service.obtenerPorCorreo("no@pagoflex.cl")).thenThrow(new RuntimeException("Usuario no encontrado"));
 
-        assertEquals(HttpStatus.NOT_FOUND, controller.obtenerPorCorreo("no@pagoflex.cl").getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, controller.obtenerPorCorreo("no@pagoflex.cl", 2L).getStatusCode());
+    }
+
+    @Test
+    void verificarTelefono_respondeSoloSiCoincideSinDatosDelUsuario() {
+        when(service.telefonoCoincide("ana@pagoflex.cl", "912345678")).thenReturn(true);
+        when(service.telefonoCoincide("ana@pagoflex.cl", "900000000")).thenReturn(false);
+
+        ResponseEntity<Map<String, Boolean>> ok = controller.verificarTelefono(Map.of("correo", "ana@pagoflex.cl", "telefono", "912345678"));
+        ResponseEntity<Map<String, Boolean>> distinto = controller.verificarTelefono(Map.of("correo", "ana@pagoflex.cl", "telefono", "900000000"));
+
+        assertEquals(HttpStatus.OK, ok.getStatusCode());
+        assertEquals(Map.of("coincide", true), ok.getBody());
+        assertEquals(Map.of("coincide", false), distinto.getBody());
     }
 
     @Test

@@ -121,6 +121,28 @@ class UsuarioServiceTest {
     }
 
     @Test
+    void telefonoCoincide_comparaNumeroNormalizado() {
+        usuario.setTelefono("+56912345678");
+        when(repository.findByCorreo("ana@pagoflex.cl")).thenReturn(Optional.of(usuario));
+
+        assertTrue(service.telefonoCoincide("ana@pagoflex.cl", "+56912345678"));
+        assertTrue(service.telefonoCoincide("ana@pagoflex.cl", "912345678"));
+        assertTrue(service.telefonoCoincide("ana@pagoflex.cl", "+56 9 1234 5678"));
+        assertTrue(service.telefonoCoincide("ana@pagoflex.cl", "56912345678"));
+        assertFalse(service.telefonoCoincide("ana@pagoflex.cl", "987654321"));
+        assertFalse(service.telefonoCoincide("ana@pagoflex.cl", ""));
+    }
+
+    @Test
+    void telefonoCoincide_correoInexistenteODatosNulos_retornaFalse() {
+        when(repository.findByCorreo("no@pagoflex.cl")).thenReturn(Optional.empty());
+
+        assertFalse(service.telefonoCoincide("no@pagoflex.cl", "912345678"));
+        assertFalse(service.telefonoCoincide(null, "912345678"));
+        assertFalse(service.telefonoCoincide("ana@pagoflex.cl", null));
+    }
+
+    @Test
     void crearUsuario_conRolEjecutivo_creaCliente() {
         usuario.setRol("EJECUTIVO");
         when(repository.existsByCorreo("ana@pagoflex.cl")).thenReturn(false);

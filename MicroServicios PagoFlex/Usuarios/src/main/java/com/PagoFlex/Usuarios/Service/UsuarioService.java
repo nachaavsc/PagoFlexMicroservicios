@@ -27,6 +27,21 @@ public class UsuarioService {
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
     }
 
+    public boolean telefonoCoincide(String correo, String telefono) {
+        if (correo == null || telefono == null) {
+            return false;
+        }
+        String guardado = repository.findByCorreo(correo).map(Usuario::getTelefono).orElse(null);
+        String normalizado = normalizarTelefono(telefono);
+        return guardado != null && !normalizado.isEmpty() && normalizado.equals(normalizarTelefono(guardado));
+    }
+
+    // "+56 9 1234 5678", "56912345678" y "912345678" se consideran el mismo número
+    static String normalizarTelefono(String telefono) {
+        String digitos = telefono.replaceAll("\\D", "");
+        return digitos.length() == 11 && digitos.startsWith("56") ? digitos.substring(2) : digitos;
+    }
+
     public Usuario crearUsuario(Usuario usuario) {
         if (usuario.getCorreo() == null || usuario.getCorreo().isBlank()) {
             throw new IllegalArgumentException("El correo es obligatorio");
